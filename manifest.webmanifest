@@ -1,0 +1,16 @@
+{
+  "name": "BuildScape · Báo cáo ngày",
+  "short_name": "BuildScape",
+  "description": "Báo cáo công việc hằng ngày · MT House · Meta Ace",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2fa892",
+  "background_color": "#f3fbf9",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
