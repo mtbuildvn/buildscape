@@ -496,7 +496,8 @@ async function reload(col){
   if(col==='reports'){subWin();subPer();return}
   const {data,error}=await sb.from(COL[col]).select('*').limit(5000);
   if(error){if(col==='groups'){console.warn(error);return}if(col==='projects'){console.warn(error);S.pjErr=true;S.dbProjects=[];if(!S.mem)S.projects=[];renderProjects();return}onErr(error);return}
-  if(col==='projects'){S.pjErr=false;if(!S.mem){try{const r=await sb.rpc('ds_du_an');S.pjNames=r.error?null:(r.data||[]).map(x=>x.name)}catch(_){S.pjNames=null}}}
+  if(col==='projects'){S.pjErr=false;if(!S.mem){try{const r=await sb.rpc('ds_du_an');S.pjNames=r.error?null:(r.data||[]).map(x=>x.name)}catch(_){S.pjNames=null}
+    try{const r=await sb.rpc('du_an_cua_toi');S.pjMine=r.error?[]:(r.data||[]).map(fromRow.projects)}catch(_){S.pjMine=[]}}}
   const arr=(data||[]).map(fromRow[col]);
   if(col==='groups'){applyGroups(arr);onData('groups');return}
   if(col==='staff')S.dbStaff=arr;else if(col==='tasks')S.dbTasks=arr;else if(col==='projects')S.dbProjects=arr;else S.dbWeekly=arr;
@@ -1028,19 +1029,20 @@ async function pjSave(id,d,isNew){
   const {data,error}=await sb.from('projects').update(row).eq('id',id).select('id');
   if(error)throw error;if(!data||!data.length)throw new Error('Không có quyền sửa dự án này');
   await reload('projects')}
+const pjAll=()=>{const ids=new Set(S.projects.map(p=>p.id));return [...S.projects,...(S.mem?[]:(S.pjMine||[])).filter(p=>!ids.has(p.id)).map(p=>({...p,ro:true}))]};
 function fillProjSel(){const sel=$('#t-projsel');if(!sel)return;const v=sel.value;
   const names=[...new Set([...S.projects.map(p=>p.name),...(S.mem?[]:(S.pjNames||[]))].filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'vi'));
   sel.innerHTML='<option value="">— Chọn dự án —</option>'+names.map(n=>`<option value="${e(n)}">${e(n)}</option>`).join('')+'<option value="__other">Dự án khác (gõ tên)</option>';
   sel.value=(v==='__other'||names.includes(v))?v:''}
 function pjLbl(name){const n=String(name||'');
-  return 'Dự án: '+(n&&S.projects.some(p=>p.name===n)?`<a href="#du-an" class="pjlink" data-pjn="${e(n)}" style="color:var(--deep);font-weight:600">${e(n)}</a>`:e(n))}
+  return 'Dự án: '+(n&&pjAll().some(p=>p.name===n)?`<a href="#du-an" class="pjlink" data-pjn="${e(n)}" style="color:var(--deep);font-weight:600">${e(n)}</a>`:e(n))}
 $('#t-projsel').addEventListener('change',ev=>{const v=ev.target.value,inp=$('#t-proj');
   if(v==='__other'){inp.value='';inp.style.display='';inp.focus()}else{inp.value=v;inp.style.display='none'}});
 function pjGoto(name){location.hash='#du-an';setTimeout(()=>{const c=$$('#pj-list .pjc').find(x=>x.dataset.pcn===name);
   if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.style.outline='3px solid var(--jade2)';setTimeout(()=>c.style.outline='',2200)}},200)}
 document.addEventListener('click',ev=>{const a=ev.target.closest('.pjlink');if(!a)return;ev.preventDefault();pjGoto(a.dataset.pjn)});
 $('#pj-list').addEventListener('click',ev=>{const id=ev.target.dataset.pg;if(!id)return;
-  const p=S.projects.find(x=>x.id===id);if(!p)return;
+  const p=pjAll().find(x=>x.id===id);if(!p)return;
   $('#t-scope').value='duan';$('#t-proj-w').style.display='';fillProjSel();$('#t-projsel').value=p.name;$('#t-proj').value=p.name;$('#t-proj').style.display='none';
   location.hash='#phan-ra';setTimeout(()=>{const f=$('#t-add');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});$('#t-title').focus({preventScroll:true})},250)});
 
@@ -1059,24 +1061,24 @@ function renderProjects(){
   const box=$('#pj-list');if(!box)return;
   $('#pj-warn').style.display=S.pjErr?'':'none';
   const adm=pjAdmin();$('#pj-new').style.display=adm?'':'none';
-  const nl=$('#nav a[href="#du-an"]');if(nl)nl.style.display=(adm||S.projects.length)?'':'none';
+  const nl=$('#nav a[href="#du-an"]');if(nl)nl.style.display='';
   pjOwnerOpts(pjD?pjD.owner:'');fillProjSel();
   const td=today(),nmo=id=>(S.staff.find(s=>s.id===id)||{}).name||'Chưa giao';
-  const list=[...S.projects].sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));
+  const list=pjAll().sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi'));
   box.innerHTML=list.length?list.map(p=>{
     const paid=pjPaid(p),left=pjLeft(p),op=pjOver(p.pays,td),orq=pjOver(p.reqs,td),url=pjUrl(p.summaryUrl),pct=Math.max(0,Math.min(100,pjn(p.pct)));
-    const nReq=(p.reqs||[]).length,dReq=(p.reqs||[]).filter(x=>x.done).length;
+    const ro=!!p.ro,nReq=(p.reqs||[]).length,dReq=(p.reqs||[]).filter(x=>x.done).length;
     return `<div class="card pjc" data-pcn="${e(p.name)}"><div class="pjh"><b>${e(p.name)}</b>${p.ptype?`<span class="tag">${e(p.ptype)}</span>`:''}${op?`<span class="chip c-warn"><span class="dot"></span>${op} đợt thanh toán quá hạn</span>`:''}${orq?`<span class="chip c-warn"><span class="dot"></span>${orq} yêu cầu quá hạn</span>`:''}${p.hard?'<span class="chip c-warn"><span class="dot"></span>Đang có khó khăn</span>':''}</div>
-    <div class="sm mute" style="margin-top:4px">Phụ trách: ${e(nmo(p.owner))}${p.cNo?` · HĐ số ${e(p.cNo)}`:''}${p.cDate?` · ký ${e(fmt(p.cDate))}`:''}${p.cTerm?` · thời hạn ${e(p.cTerm)}`:''}${p.cEnd?` · hạn hoàn thành ${e(fmt(p.cEnd))}`:''}</div>
-    <div class="pjk"><div><small>Giá trị hợp đồng</small><b>${p.cValue?vnd(p.cValue):'—'}</b></div><div><small>Đã thanh toán</small><b>${vnd(paid)}</b></div><div><small>Còn lại</small><b>${vnd(left)}</b></div><div><small>Hoàn thành ${pct}%</small><div class="pjbar"><i style="width:${pct}%"></i></div></div></div>
-    ${(p.pays||[]).length?`<div class="pjt"><b>Thanh toán:</b> ${(p.pays||[]).map(x=>`${e(x.n||'Đợt')} ${vnd(pjn(x.amt))} ${x.paid?`<span class="c-ok">đã thanh toán${x.at?' '+e(fmt(x.at)):''}</span>`:`<span class="c-warn">chưa${x.due?' · hạn '+e(fmt(x.due)):''}</span>`}`).join(' · ')}</div>`:''}
-    ${p.payNote?`<div class="pjt"><b>Vướng mắc thanh toán:</b> ${e(p.payNote)}</div>`:''}
+    <div class="sm mute" style="margin-top:4px">Phụ trách: ${e(nmo(p.owner))}${ro?'':(p.cNo?` · HĐ số ${e(p.cNo)}`:'')+(p.cDate?` · ký ${e(fmt(p.cDate))}`:'')+(p.cTerm?` · thời hạn ${e(p.cTerm)}`:'')}${p.cEnd?` · hạn hoàn thành ${e(fmt(p.cEnd))}`:''}</div>
+    ${ro?`<div class="pjk"><div><small>Hoàn thành ${pct}%</small><div class="pjbar"><i style="width:${pct}%"></i></div></div></div>`:`<div class="pjk"><div><small>Giá trị hợp đồng</small><b>${p.cValue?vnd(p.cValue):'—'}</b></div><div><small>Đã thanh toán</small><b>${vnd(paid)}</b></div><div><small>Còn lại</small><b>${vnd(left)}</b></div><div><small>Hoàn thành ${pct}%</small><div class="pjbar"><i style="width:${pct}%"></i></div></div></div>`}
+    ${!ro&&(p.pays||[]).length?`<div class="pjt"><b>Thanh toán:</b> ${(p.pays||[]).map(x=>`${e(x.n||'Đợt')} ${vnd(pjn(x.amt))} ${x.paid?`<span class="c-ok">đã thanh toán${x.at?' '+e(fmt(x.at)):''}</span>`:`<span class="c-warn">chưa${x.due?' · hạn '+e(fmt(x.due)):''}</span>`}`).join(' · ')}</div>`:''}
+    ${!ro&&p.payNote?`<div class="pjt"><b>Vướng mắc thanh toán:</b> ${e(p.payNote)}</div>`:''}
     ${nReq?`<div class="pjt"><b>Yêu cầu hợp đồng:</b> ${dReq}/${nReq} đã xong${(p.reqs||[]).filter(x=>!x.done).slice(0,3).map(x=>` · ${e(x.t)}${x.due?' (hạn '+e(fmt(x.due))+')':''}`).join('')}</div>`:''}
     ${(()=>{const ts=S.tasks.filter(t=>t.scope==='duan'&&t.project===p.name);return ts.length?`<div class="pjt"><b>Việc đã giao (${ts.length}):</b> ${ts.slice(0,6).map(t=>`${e(t.title)} <span class="mute">(${e(ST[t.status]||t.status)})</span>`).join(' · ')}${ts.length>6?' · …':''}</div>`:''})()}
     ${p.step?`<div class="pjt"><b>Đang ở bước:</b> ${e(p.step)}</div>`:''}
-    ${p.hard?`<div class="pjt"><b>Khó khăn:</b> ${e(p.hard)}</div>`:''}
-    ${p.help?`<div class="pjt"><b>Cần hỗ trợ:</b> ${e(p.help)}</div>`:''}
-    <div class="pjact">${url?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">Mở tóm tắt dự án</a>`:''}${(canAssign()||S.me)?`<button type="button" class="pri" data-pg="${e(p.id)}">Giao việc cho dự án này</button>`:''}<button type="button" data-pe="${e(p.id)}">Sửa</button>${adm?`<button class="x" type="button" data-pd="${e(p.id)}" aria-label="Xoá dự án">✕</button>`:''}</div></div>`}).join(''):(adm?'<div class="empty">Chưa có dự án nào. Bấm “+ Thêm dự án”.</div>':'<div class="empty">Bạn chưa được giao phụ trách dự án nào.</div>');
+    ${!ro&&p.hard?`<div class="pjt"><b>Khó khăn:</b> ${e(p.hard)}</div>`:''}
+    ${!ro&&p.help?`<div class="pjt"><b>Cần hỗ trợ:</b> ${e(p.help)}</div>`:''}
+    <div class="pjact">${url?`<a href="${e(url)}" target="_blank" rel="noopener noreferrer">Mở tóm tắt dự án</a>`:''}${(canAssign()||S.me)?`<button type="button" class="pri" data-pg="${e(p.id)}">Giao việc cho dự án này</button>`:''}${ro?'':`<button type="button" data-pe="${e(p.id)}">Sửa</button>`}${adm&&!ro?`<button class="x" type="button" data-pd="${e(p.id)}" aria-label="Xoá dự án">✕</button>`:''}</div></div>`}).join(''):(adm?'<div class="empty">Chưa có dự án nào. Bấm “+ Thêm dự án”.</div>':'<div class="empty">Hiện chưa có dự án nào dành cho bạn. Dự án chỉ hiện khi bạn là người phụ trách hoặc được giao việc trong dự án.</div>');
 }
 function pjRows(){
   $('#pj-reqs').innerHTML=(pjD.reqs||[]).map((r,i)=>`<div class="pjr rq"><input data-r="reqs" data-i="${i}" data-k="t" value="${e(r.t)}" placeholder="Phải làm gì / nộp gì" aria-label="Nội dung yêu cầu"><input type="date" data-r="reqs" data-i="${i}" data-k="due" value="${e(r.due||'')}" aria-label="Hạn"><label class="ck"><input type="checkbox" data-r="reqs" data-i="${i}" data-k="done" ${r.done?'checked':''}>Đã xong</label><button class="x rm" type="button" data-rm="reqs:${i}" aria-label="Xoá dòng">✕</button></div>`).join('');
