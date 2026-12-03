@@ -352,6 +352,12 @@ table{font-size:16px}th{font-size:14px}
 <!-- NHÂN SỰ -->
 <section class="view" id="v-nhan-su">
   <div class="head"><div><h1>Nhân sự</h1><p class="mute">Mỗi người tự đăng nhập và nhập họ tên. Quản trị chỉ cần gán <b>vai trò</b>: Nhân viên, Quản lý (duyệt cấp 1, giao việc), Phó giám đốc (duyệt cấp 2, xác nhận việc), Giám đốc (duyệt cuối, xác nhận việc).</p></div></div>
+  <div class="card" id="g-card" style="margin-bottom:18px">
+    <div class="head" style="margin-bottom:10px"><div><h3 style="margin:0">Lĩnh vực</h3><p class="sm mute" style="margin:4px 0 0">Danh sách nhóm / lĩnh vực dùng trong toàn app. Lĩnh vực ngưng dùng chỉ bị ẩn khỏi ô chọn, báo cáo và việc cũ vẫn giữ nguyên.</p></div></div>
+    <div id="g-list" class="chips" style="margin:6px 0 14px"></div>
+    <form id="g-form" style="display:none;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end"><div><label class="f" for="g-name">Thêm lĩnh vực mới</label><input id="g-name" required maxlength="60" placeholder="VD: Pháp lý dự án"></div><button class="pri" type="submit" id="g-btn">Thêm</button></form>
+    <p class="note" id="g-perm" style="display:none;margin:0">Chỉ quản trị, Phó giám đốc và Giám đốc được thêm hoặc đổi tên lĩnh vực.</p>
+  </div>
   <form class="card add" id="s-add" style="grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) auto auto">
     <div class="w2"><label class="f" for="s-name">Họ và tên đầy đủ</label><input id="s-name" required placeholder="VD: Nguyễn Văn Hải"></div>
     <div><label class="f" for="s-grp">Nhóm / lĩnh vực</label><select id="s-grp"></select></div>
@@ -437,8 +443,9 @@ table{font-size:16px}th{font-size:14px}
 const CFG={url:'https://lrqtonnkzpszappkhqng.supabase.co',key:'sb_publishable_xLtavfum17dW1b_sMcQokA_A2IAI-nm'};  // url: Project URL · key: Publishable key (sb_publishable_...)
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const G=[{k:'hcns',n:'Hành chính nhân sự'},{k:'duytu',n:'Duy tu'},{k:'duan',n:'Dự án'},{k:'ketoan',n:'Kế toán nội bộ'},{k:'qln',n:'Quản lý nhà'},{k:'dtxd',n:'Đầu tư xây dựng'},{k:'bgd',n:'Ban giám đốc'}];
-const gName=k=>(G.find(g=>g.k===k)||{n:k}).n;
+let G=[{k:'hcns',n:'Hành chính nhân sự'},{k:'duytu',n:'Duy tu'},{k:'duan',n:'Dự án'},{k:'ketoan',n:'Kế toán nội bộ'},{k:'qln',n:'Quản lý nhà'},{k:'dtxd',n:'Đầu tư xây dựng'},{k:'bgd',n:'Ban giám đốc'}];
+let GALL=G.slice();
+const gName=k=>(GALL.find(g=>g.k===k)||{n:k}).n;
 const KIND={chinh:'Chính',bosung:'Bổ sung',phatsinh:'Phát sinh'},PRI={cao:'Ưu tiên cao',tb:'Trung bình',thap:'Thấp'};
 const ST={chua:'Chưa làm',dang:'Đang làm',vuong:'Vướng',cho:'Báo xong',xong:'Đã xong'},STSEG={chua:'Chưa làm',dang:'Đang làm',vuong:'Vướng',cho:'Báo xong'},TST={chua:'Chưa làm',dang:'Đang làm',vuong:'Đang vướng',cho:'Chờ xác nhận',xong:'Đã xong',thuhoi:'Đã thu hồi'},ROLE={nv:'Nhân viên',ql:'Quản lý',pgd:'Phó giám đốc',gd:'Giám đốc'},DIFF={A:'A · Khó',B:'B · Vừa',C:'C · Dễ'},LOAD={nhe:'Nhẹ',vua:'Vừa',nang:'Nặng'};
 const pad=n=>String(n).padStart(2,'0');
@@ -467,14 +474,15 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');c
 
 /* ===== lưu trữ ===== */
 let sb=null,unRT=null;
-const COL={staff:'staff',tasks:'tasks',reports:'reports',weekly:'weekly',projects:'projects'};
+const COL={staff:'staff',tasks:'tasks',reports:'reports',weekly:'weekly',projects:'projects',groups:'groups'};
 const toRow={
+  groups:(g,id)=>({k:id,n:g.n,pos:g.pos||0,active:g.active!==false}),
   projects:(p,id)=>({id,name:p.name,ptype:p.ptype||'',owner:p.owner||null,summary_url:p.summaryUrl||'',c_no:p.cNo||'',c_date:p.cDate||null,c_value:pjn(p.cValue),c_term:p.cTerm||'',c_end:p.cEnd||null,reqs:p.reqs||[],pays:p.pays||[],pay_note:p.payNote||'',step:p.step||'',pct:Math.max(0,Math.min(100,Math.round(pjn(p.pct)))),hard:p.hard||'',help:p.help||'',updated_at:new Date().toISOString(),updated_by:S.me||null}),
   staff:(s,id)=>({id,name:s.name,grp:s.group,title:s.title||'',role:s.role||(s.lead?'ql':'nv'),lead:(s.role||'')==='ql'||!!s.lead,active:s.active!==false}),
   tasks:(t,id)=>({id,title:t.title,grp:t.group,kind:t.kind||'chinh',pri:t.pri||'tb',scope:t.scope||'linhvuc',project:t.project||'',assignee:t.assignee||null,due:t.due||null,status:t.status||'chua',rec:!!t.rec,created:t.created||new Date().toISOString(),out:t.out||'',cat:t.cat||'',diff:t.diff||'B',helpers:t.helpers||[],manager:t.manager||null,start:t.start||null,block:t.block||null,log:t.log||[],ret_note:t.retNote||'',done_at:t.doneAt||null}),
   weekly:(w,id)=>{const{week,staff,status,level,...rest}=w;return {id,week,staff,status:status||'cho',level:level||1,data:{...rest,id:undefined},updated_at:new Date().toISOString()}},
   reports:(r,id)=>({id,date:r.date,staff:r.staff,items:r.items||[],extra:r.extra||[],load:r.load||'vua',plan:r.plan||'',issue:r.issue||'',review:r.review||null,at:r.at||new Date().toISOString()})};
-const fromRow={projects:r=>({id:r.id,name:r.name,ptype:r.ptype||'',owner:r.owner||'',summaryUrl:r.summary_url||'',cNo:r.c_no||'',cDate:r.c_date||'',cValue:Number(r.c_value)||0,cTerm:r.c_term||'',cEnd:r.c_end||'',reqs:r.reqs||[],pays:r.pays||[],payNote:r.pay_note||'',step:r.step||'',pct:r.pct||0,hard:r.hard||'',help:r.help||'',updated:r.updated_at||'',by:r.updated_by||''}),weekly:r=>({...(r.data||{}),id:r.id,week:r.week,staff:r.staff,status:r.status,level:r.level}),staff:r=>({...r,group:r.grp}),tasks:r=>({...r,group:r.grp,due:r.due||'',start:r.start||'',assignee:r.assignee||'',manager:r.manager||'',helpers:r.helpers||[],log:r.log||[],retNote:r.ret_note||'',doneAt:r.done_at||''}),reports:r=>({...r})};
+const fromRow={groups:r=>({k:r.k,n:r.n,pos:r.pos||0,active:r.active!==false}),projects:r=>({id:r.id,name:r.name,ptype:r.ptype||'',owner:r.owner||'',summaryUrl:r.summary_url||'',cNo:r.c_no||'',cDate:r.c_date||'',cValue:Number(r.c_value)||0,cTerm:r.c_term||'',cEnd:r.c_end||'',reqs:r.reqs||[],pays:r.pays||[],payNote:r.pay_note||'',step:r.step||'',pct:r.pct||0,hard:r.hard||'',help:r.help||'',updated:r.updated_at||'',by:r.updated_by||''}),weekly:r=>({...(r.data||{}),id:r.id,week:r.week,staff:r.staff,status:r.status,level:r.level}),staff:r=>({...r,group:r.grp}),tasks:r=>({...r,group:r.grp,due:r.due||'',start:r.start||'',assignee:r.assignee||'',manager:r.manager||'',helpers:r.helpers||[],log:r.log||[],retNote:r.ret_note||'',doneAt:r.done_at||''}),reports:r=>({...r})};
 const partial=d=>{const o={};for(const[k,v]of Object.entries(d)){if(k==='group')o.grp=v;else if(k==='retNote')o.ret_note=v;else if(k==='doneAt')o.done_at=v||null;else if(['due','assignee','start','manager'].includes(k)&&v==='')o[k]=null;else o[k]=v}return o};
 const chk=({error})=>{if(error)throw error};
 async function put(col,id,data){if(!S.mem){chk(await sb.from(COL[col]).upsert(toRow[col](data,id)));await reload(col)}else{M[col][id]=data;memEmit(col)}}
@@ -486,9 +494,10 @@ async function registerSelf(n,g,t){
 async function reload(col){
   if(col==='reports'){subWin();subPer();return}
   const {data,error}=await sb.from(COL[col]).select('*').limit(5000);
-  if(error){if(col==='projects'){console.warn(error);S.pjErr=true;S.dbProjects=[];if(!S.mem)S.projects=[];renderProjects();return}onErr(error);return}
+  if(error){if(col==='groups'){console.warn(error);return}if(col==='projects'){console.warn(error);S.pjErr=true;S.dbProjects=[];if(!S.mem)S.projects=[];renderProjects();return}onErr(error);return}
   if(col==='projects')S.pjErr=false;
   const arr=(data||[]).map(fromRow[col]);
+  if(col==='groups'){applyGroups(arr);onData('groups');return}
   if(col==='staff')S.dbStaff=arr;else if(col==='tasks')S.dbTasks=arr;else if(col==='projects')S.dbProjects=arr;else S.dbWeekly=arr;
   if(!S.mem){S[col]=arr;onData(col)}
 }
@@ -514,7 +523,7 @@ function subPer(){sub(perRange(),'per')}
 let raf=0;
 function onData(col){
   if(!S.mem&&sb){clearTimeout(timer);$('#sync').textContent='Đã đồng bộ · '+new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
-  cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{renderToday();renderAnalytics();renderPeriod();renderTasks();renderStaff();renderWeekly();renderProjects();if(!S.dirty)renderForm();else fillStaffSelect()});
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{renderToday();renderAnalytics();renderPeriod();renderTasks();renderStaff();renderWeekly();renderProjects();renderGroups();if(!S.dirty)renderForm();else fillStaffSelect()});
 }
 
 /* ===== tiện ích số liệu ===== */
@@ -822,8 +831,8 @@ function renderTasks(){
   $('#t-add').style.display=canAssign()?'':'none';$('#t-perm').style.display=canAssign()?'none':'';
   const tp=$('#t-person'),tpv=S.tp||'';tp.innerHTML='<option value="">Tất cả mọi người</option>'+(S.me?'<option value="__me">Việc của tôi</option>':'')+act().filter(s=>ts.some(t=>t.assignee===s.id||(t.helpers||[]).includes(s.id))).map(s=>`<option value="${e(s.id)}">${e(s.name)}</option>`).join('');tp.value=tpv;
   const nm=id=>(S.staff.find(s=>s.id===id)||{}).name||'—';
-  const PF={hcns:'HC',duytu:'DT',duan:'DA',ketoan:'KT',qln:'QL',dtxd:'XD',bgd:'GD'};
-  const code={};[...ts].sort((a,b)=>String(a.created||a.id).localeCompare(String(b.created||b.id))).forEach((t,i)=>code[t.id]=PF[t.group]+'-'+pad(i+1));
+  const PF={hcns:'HC',duytu:'DT',duan:'DA',ketoan:'KT',qln:'QL',dtxd:'XD',bgd:'GD'};const pfx=k=>PF[k]||String(k||'XX').slice(0,2).toUpperCase();
+  const code={};[...ts].sort((a,b)=>String(a.created||a.id).localeCompare(String(b.created||b.id))).forEach((t,i)=>code[t.id]=pfx(t.group)+'-'+pad(i+1));
   const td=today(),dd=t=>t.due?Math.round((pd(t.due)-pd(td))/864e5):null;
   const cls=t=>{const d=dd(t);if(t.status==='xong'||t.status==='thuhoi')return 'xong';if(t.status==='cho')return 'cho';if(t.status==='vuong'||(d!=null&&d<0))return 'tre';if(d==null)return 'chua';if(d<=2)return 'chu';return 'dung'};
   const COL={tre:'#e5484d',chu:'#f0b429',dung:'#2fbf8f',chua:'#c9b8f0',cho:'#5aa9e6',xong:'#9aa9a6'};
@@ -972,6 +981,42 @@ $('#s-list').addEventListener('click',async ev=>{const se=ev.target.dataset.se,s
   if(sd&&confirmBtn(ev.target)){try{await del('staff',sd);toast('Đã xoá nhân sự')}catch(_){toast('Chưa xoá được')}}});
 
 
+
+/* ===== LĨNH VỰC (nhóm) ===== */
+function applyGroups(arr){
+  if(!arr.length)return;
+  GALL=[...arr].sort((a,b)=>(a.pos-b.pos)||String(a.n).localeCompare(String(b.n),'vi'));
+  G=GALL.filter(g=>g.active);
+  const sg=$('#s-grp'),pg=$('#p-grp'),sv=sg?sg.value:'';
+  if(sg){sg.innerHTML='';}if(pg){pg.innerHTML='';}
+  if(sg&&sv)sg.dataset.keep=sv;
+  if(!G.some(g=>g.k===S.grp))S.grp=(G[0]||{k:''}).k}
+const gSlug=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'lv';
+const gMay=()=>!S.mem&&(canClose()||S.admin);
+function renderGroups(){
+  const box=$('#g-list');if(!box)return;
+  const may=gMay();$('#g-form').style.display=may?'grid':'none';$('#g-perm').style.display=may?'none':'';
+  box.innerHTML=GALL.map(g=>{const n=S.staff.filter(s=>s.group===g.k).length;
+    return `<span class="tag" style="font-size:14px;padding:8px 12px;${g.active?'':'opacity:.55'}">${e(g.n)} · ${n} người${g.active?'':' · đã ẩn'}${may?` <button class="ghost" style="min-height:28px;padding:0 6px" data-gr="${e(g.k)}">Đổi tên</button><button class="ghost" style="min-height:28px;padding:0 6px" data-gt="${e(g.k)}">${g.active?'Ẩn':'Hiện'}</button>`:''}</span>`}).join(' ');
+  const sg=$('#s-grp');if(sg&&sg.dataset.keep){const v=sg.dataset.keep;delete sg.dataset.keep;setTimeout(()=>{if(G.some(g=>g.k===v))sg.value=v},0)}}
+$('#g-form').addEventListener('submit',async ev=>{ev.preventDefault();
+  const n=$('#g-name').value.trim().replace(/\s+/g,' ');if(!n)return;
+  if(GALL.some(g=>g.n.toLowerCase()===n.toLowerCase())){toast('Lĩnh vực này đã có');return}
+  let k=gSlug(n),i=2;while(GALL.some(g=>g.k===k))k=gSlug(n).slice(0,17)+(i++);
+  $('#g-btn').disabled=true;
+  try{await put('groups',k,{n,pos:(Math.max(0,...GALL.map(g=>g.pos||0))+1),active:true});toast('Đã thêm lĩnh vực');ev.target.reset()}
+  catch(_){toast('Chưa thêm được: chỉ quản trị, Phó giám đốc, Giám đốc được thêm, hoặc chưa chạy linh-vuc.sql')}
+  finally{$('#g-btn').disabled=false}});
+$('#g-list').addEventListener('click',async ev=>{const kr=ev.target.dataset.gr,kt=ev.target.dataset.gt;const k=kr||kt;if(!k)return;
+  const g=GALL.find(x=>x.k===k);if(!g)return;
+  try{
+    if(kr){const n=(prompt('Tên mới của lĩnh vực',g.n)||'').trim().replace(/\s+/g,' ');if(!n||n===g.n)return;
+      if(GALL.some(x=>x.k!==k&&x.n.toLowerCase()===n.toLowerCase())){toast('Tên này đã có');return}
+      await put('groups',k,{...g,n});toast('Đã đổi tên')}
+    else{if(g.active&&G.length<=1){toast('Phải còn ít nhất một lĩnh vực');return}
+      await put('groups',k,{...g,active:!g.active});toast(g.active?'Đã ẩn lĩnh vực':'Đã hiện lại lĩnh vực')}
+  }catch(_){toast('Chưa lưu được')}});
+
 /* ===== DỰ ÁN ===== */
 const pjn=v=>+v||0;
 const PJ0=()=>({name:'',ptype:'',owner:'',summaryUrl:'',cNo:'',cDate:'',cValue:0,cTerm:'',cEnd:'',reqs:[],pays:[],payNote:'',step:'',pct:0,hard:'',help:''});
@@ -1056,10 +1101,10 @@ async function start(session){
   const email=session.user.email||'';
   const {data:mem}=await sb.from('members').select('email,role,staff_id').eq('email',email.toLowerCase()).maybeSingle();
   if(!mem){$('#kn-status').textContent='Email '+email+' chưa có trong danh sách thành viên.';$('#sync').textContent='Chưa được cấp quyền';$('#banner-t').textContent='Email '+email+' chưa được cấp quyền. Nhờ quản trị thêm vào bảng members trên Supabase.';$('#banner').classList.add('on');$('#demo-exit').textContent='Đăng xuất';$('#demo-exit').onclick=async()=>{await sb.auth.signOut();location.reload()};return}
-  $('#kn-status').textContent='Đang kết nối Supabase · '+CFG.url.replace(/^https:\/\//,'');$('#kn-user').textContent='Đăng nhập: '+email+' · vai trò: '+(mem.role||'nhân viên');
+  $('#kn-status').textContent='Đang kết nối Supabase · '+CFG.url.replace(/^https:\/\//,'');S.admin=mem.role==='lanhdao';$('#kn-user').textContent='Đăng nhập: '+email+' · vai trò: '+(mem.role||'nhân viên');
   timer=setTimeout(()=>{$('#sync').textContent='Chưa kết nối được dữ liệu — kiểm tra mạng'},10000);
   if(mem.staff_id){S.me=mem.staff_id;lsSet('bs_me',S.me)}
-  await Promise.all([reload('staff'),reload('tasks'),reload('weekly'),reload('projects')]);subWin();subPer();
+  await Promise.all([reload('staff'),reload('tasks'),reload('weekly'),reload('projects'),reload('groups')]);subWin();subPer();
   if(!mem.staff_id){location.hash='nop-bao-cao';S.me='';toast('Chào bạn! Hãy nhập họ tên đầy đủ để bắt đầu.')}
   let t=null;const pend=new Set();
   sb.channel('buildscape').on('postgres_changes',{event:'*',schema:'public'},p=>{pend.add(p.table);clearTimeout(t);t=setTimeout(()=>{pend.forEach(c=>{if(COL[c])reload(c)});pend.clear()},400)}).subscribe();
