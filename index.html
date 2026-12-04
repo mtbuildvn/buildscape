@@ -203,8 +203,8 @@ background:linear-gradient(120deg,#0f7f6d 0%,#169884 45%,#2fb39c 100%);box-shado
 .lv{position:absolute;border-radius:6px;padding:3px 5px;font-size:11px;line-height:1.25;overflow:hidden;cursor:pointer;border-left:3px solid;box-sizing:border-box}.lv b{display:block;font-weight:600}
 .lp{border-radius:6px;padding:3px 6px;font-size:11px;line-height:1.3;cursor:pointer;border-left:3px solid;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .e-kt{background:#e3f0fd;color:#14578f;border-color:#378ADD}.e-ht{background:#ece9fc;color:#4a3bb0;border-color:#7F77DD}.e-hop{background:#fdf1d6;color:#7d5208;border-color:#EF9F27}.e-bg{background:#dff5ea;color:#116148;border-color:#1fa880}.e-due{background:#fde4e4;color:#9c2524;border-color:#e24b4a}
-.lv.dn,.lp.dn{opacity:.55;text-decoration:line-through}.lv.sel,.lp.sel{outline:2px solid #17609f}
-.mg{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));min-width:760px;border:.5px solid var(--border);border-radius:12px;background:var(--surface-2);overflow:hidden}.mc{min-height:104px;padding:4px;border-left:.5px solid var(--border);border-top:.5px solid var(--border);display:flex;flex-direction:column;gap:3px}.mc.td{background:rgba(31,127,208,.08)}.mc.of{background:rgba(120,130,130,.07);color:var(--text-secondary)}.mc .dn1{font-size:12px;font-weight:600;cursor:pointer}
+.lv.dne,.lp.dne{opacity:.55;text-decoration:line-through}.lv.sel,.lp.sel{outline:2px solid #17609f}
+.mgl{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));min-width:760px;border:.5px solid var(--border);border-radius:12px;background:var(--surface-2);overflow:hidden}.mc{min-height:104px;padding:4px;border-left:.5px solid var(--border);border-top:.5px solid var(--border);display:flex;flex-direction:column;gap:3px}.mc.td{background:rgba(31,127,208,.08)}.mc.of{background:rgba(120,130,130,.07);color:var(--text-secondary)}.mc .dn1{font-size:12px;font-weight:600;cursor:pointer}
 #remind{position:fixed;top:78px;right:18px;z-index:70;width:min(380px,calc(100vw - 36px));background:var(--surface-2,#fff);border:1.5px solid #1f7fd0;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(12,53,50,.22)}#remind .rr{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:8px 0;border-top:.5px solid var(--border);font-size:13.5px}#remind .rr:first-of-type{border-top:none}#remind .ph{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 7px;margin-top:3px}.ph.p1{background:#fdf1d6;color:#7d5208}.ph.p2{background:#dff5ea;color:#116148}.ph.p3{background:#fde4e4;color:#9c2524}.ph.p0{background:#e3f0fd;color:#14578f}
 .add{display:grid;grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:18px}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -1018,7 +1018,7 @@ const tmin=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');return m?+m[1]*60+ +m[2]
 function lichPer(){const sel=$('#lich-per');if(!sel)return;sel.style.display='';
   const cur=S.lichP||'';sel.innerHTML='<option value="">Tất cả mọi người</option>'+actR().map(x=>`<option value="${e(x.id)}">${e(shortName(x.name))}</option>`).join('');sel.value=cur}
 function lichList(){let l=lichTasks();if(S.lichP)l=l.filter(x=>x.assignee===S.lichP||x.manager===S.lichP||(x.helpers||[]).includes(S.lichP));return l}
-function lichCard(v,day,cls,extra){const t=v.t,sel=S.lichSel&&S.lichSel.id===t.id&&S.lichSel.day===day;return `class="${cls} ${LCOL[v.k]}${v.done?' dn':''}${sel?' sel':''}" data-lid="${e(t.id)}" data-lday="${day}" title="${e(t.title)}" ${extra||''}`}
+function lichCard(v,day,cls,extra){const t=v.t,sel=S.lichSel&&S.lichSel.id===t.id&&S.lichSel.day===day;return `class="${cls} ${LCOL[v.k]}${v.done?' dne':''}${sel?' sel':''}" data-lid="${e(t.id)}" data-lday="${day}" title="${e(t.title)}" ${extra||''}`}
 function renderLich(){
   const g=$('#lich-grid');if(!g)return;lichPer();
   const mode=S.lichMode||'ds';$('#lich-mode').value=mode;
@@ -1057,7 +1057,7 @@ function renderLich(){
     g.innerHTML=h+'</div>';
   }else{
     const mm=days.mm;
-    g.innerHTML=`<div class="mg">`+['T2','T3','T4','T5','T6','T7','CN'].map(n=>`<div class="tgh" style="cursor:default">${n}</div>`).join('')+days.map((d,i)=>{const ev=evs[i];
+    g.innerHTML=`<div class="mgl">`+['T2','T3','T4','T5','T6','T7','CN'].map(n=>`<div class="tgh" style="cursor:default">${n}</div>`).join('')+days.map((d,i)=>{const ev=evs[i];
       return `<div class="mc${d===today()?' td':''}${d.slice(5,7)!==mm?' of':''}"><div class="dn1" data-gd="${d}">${+d.slice(8)}</div>`+ev.slice(0,3).map(v=>`<div ${lichCard(v,d,'lp')}>${v.tm?e(v.tm)+' ':''}${e(v.t.title)}</div>`).join('')+(ev.length>3?`<div class="sm mute" style="cursor:pointer" data-gd="${d}">+${ev.length-3} nữa</div>`:'')+`</div>`}).join('')+`</div>`;
   }
   renderLichDetail();
