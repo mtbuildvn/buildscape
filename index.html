@@ -1486,7 +1486,7 @@ function renderTasks(){
     const ft=t.status==='xong'?'<span class="od ok">Đã xong · đã xác nhận</span>':t.status==='thuhoi'?'<span class="od at">Đã thu hồi</span>':t.status==='cho'?'<span class="od" style="background:#e3f0fb;color:#2f86c9">Chờ xác nhận</span>':t.status==='vuong'?'<span class="od">Đang vướng</span>':d==null?'<span class="od at">Chưa có hạn</span>':d<0?`<span class="od">Quá hạn ${-d} ngày</span>`:d<=2?`<span class="od at">${d?'Sắp tới hạn · còn '+d+' ngày':'Hạn hôm nay'}</span>`:`<span class="od ok">Còn ${d} ngày</span>`;
     const last=(t.log||[]).slice(-1)[0];
     const open=t.status!=='xong'&&t.status!=='thuhoi';
-    const acts=CC&&open?`<div class="mg" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">${t.status==='cho'?`<div class="ft" style="margin-bottom:8px"><button class="pri" data-act="xn" data-id="${e(t.id)}">Xác nhận xong</button><button data-act="tl" data-id="${e(t.id)}">Trả lại để làm tiếp</button></div>`:''}
+    const acts=CC&&open?`<div class="mg" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">${t.status==='cho'?`<div class="ft" style="margin-bottom:8px"><button class="pri" data-act="xn" data-id="${e(t.id)}">Xác nhận xong</button><button data-act="tl" data-id="${e(t.id)}">Trả lại để làm tiếp</button></div>`:''}${t.status!=='cho'&&t.status!=='xong'&&t.status!=='thuhoi'?`<div class="ft" style="margin-bottom:8px"><button class="pri" data-act="dx" data-id="${e(t.id)}">Đánh dấu đã xong</button><span class="xs mute" style="align-self:center">Dùng khi việc đã làm xong nhưng người làm chưa báo xong.</span></div>`:''}
 <div class="sm" style="font-weight:700;margin-bottom:4px">Thao tác của lãnh đạo</div>
 <label class="f" style="margin:0 0 4px">1. Ghi chú <span class="mute" style="font-weight:400">(bắt buộc khi bấm “Trả lại” hoặc “Thu hồi việc”)</span></label>
 <input class="actnote" data-for="${e(t.id)}" placeholder="VD: Cần bổ sung biên bản nghiệm thu có chữ ký" style="width:100%;margin-bottom:8px">
@@ -1624,10 +1624,11 @@ $('#t-list').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
   const lg=a=>[...(t.log||[]),{at:new Date().toISOString(),by:S.me,act:a,note}];
   let d=null;
   if(b.dataset.act==='xn')d={status:'xong',doneAt:new Date().toISOString(),retNote:'',log:lg('Xác nhận xong')};
+  if(b.dataset.act==='dx')d={status:'xong',doneAt:new Date().toISOString(),retNote:'',log:lg('Lãnh đạo đánh dấu đã xong')};
   if(b.dataset.act==='tl'){if(!note){toast('Ghi rõ cần bổ sung gì trước khi trả lại');return}d={status:'dang',retNote:note,log:lg('Trả lại')}}
   if(b.dataset.act==='th'){if(!note){toast('Ghi lý do thu hồi');return}d={status:'thuhoi',log:lg('Thu hồi')}}
   if(b.dataset.act==='cv'){const to=(document.querySelector(`.mvto[data-for="${CSS.escape(id)}"]`)||{}).value;if(!to){toast('Chọn người sẽ làm chính ở ô “Đổi người làm chính sang…”');return}d={assignee:to,log:lg('Chuyển việc cho '+((S.staff.find(s=>s.id===to)||{}).name||''))}}
-  if(!d)return;b.disabled=true;try{await patch('tasks',id,d);toast(b.textContent+' — đã lưu')}catch(_){b.disabled=false;toast('Chưa lưu được')}});
+  if(!d)return;b.disabled=true;try{const n=await patchN('tasks',id,d);if(!n){b.disabled=false;toast('Hệ thống từ chối thay đổi này (thiếu quyền). Báo người cài đặt.');return}toast(b.textContent+' — đã lưu')}catch(_){b.disabled=false;toast('Chưa lưu được')}});
 $('#t-list').addEventListener('click',async ev=>{const b=ev.target.closest('[data-sf]');if(!b)return;
   const id=b.dataset.id,t=S.tasks.find(x=>x.id===id);if(!t)return;
   if(!selfLeft(t)){toast('Đã quá 5 phút, không sửa được nữa. Nhờ quản lý hoặc lãnh đạo.');renderTasks();return}
