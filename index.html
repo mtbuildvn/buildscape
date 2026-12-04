@@ -1658,7 +1658,7 @@ $('#g-list').addEventListener('click',async ev=>{const kr=ev.target.dataset.gr,k
     if(GALL.filter(x=>x.active&&x.k!==k).length<1){toast('Phải còn ít nhất một lĩnh vực');return}
     if(!confirm(`Xóa hẳn lĩnh vực "${g.n}"? Không khôi phục được.`))return;
     try{
-      if(!S.mem){chk(await sb.from('group_members').delete().eq('grp',k));chk(await sb.from('groups').delete().eq('k',k));await reload('groups');await reload('group_members')}
+      if(!S.mem){chk(await sb.from('group_members').delete().eq('grp',k));const rs=await sb.from('groups').delete().eq('k',k).select();chk(rs);await reload('groups');await reload('group_members');if(!rs.data||!rs.data.length){toast('Chưa xóa được: Supabase từ chối. Hãy chạy file xoa-linh-vuc.sql trong SQL Editor rồi thử lại.');return}}
       else{delete M.groups[k];memEmit('groups');S.gm=(S.gm||[]).filter(x=>x.grp!==k)}
       toast('Đã xóa lĩnh vực')}
     catch(_){toast('Chưa xóa được: cần chạy file xoa-linh-vuc.sql trong Supabase')}
