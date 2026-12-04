@@ -1373,8 +1373,9 @@ function renderWeekly(){
   $('#w-sub').textContent='Kỳ '+fmt(a)+' – '+fmt(b)+' · hạn nộp thứ Sáu '+fmt(b)+' 17:00 · Quản lý → Phó giám đốc → Giám đốc';
   const me=meS();const nm=id=>(S.staff.find(s=>s.id===id)||{}).name||'—';
   // mine
+  {const g=!!me&&roleOf(me)==='gd';box.style.display=g?'none':'';$('#w-queue').style.gridColumn=g?'1 / -1':''}
   if(!me){box.innerHTML='<h3>Báo cáo tuần của tôi</h3><div class="empty" style="margin-top:12px">Chọn tên của bạn ở ô “Bạn là…” trên đầu trang.</div>'}
-  else if(roleOf(me)==='gd'){box.innerHTML='<h3>Báo cáo tuần của tôi</h3><div class="empty" style="margin-top:12px">Giám đốc không cần nộp báo cáo tuần. Bạn chỉ duyệt báo cáo của nhân sự ở khung “Chờ bạn duyệt”.</div>'}
+  else if(roleOf(me)==='gd'){box.innerHTML=''}
   else if(!(S.wDirty&&box.dataset.for===me.id+b)){
     const w=S.weekly.find(x=>x.id===b+'_'+me.id);const edit=!w||w.status==='tralai';const d=edit?((w&&w.other)?w:draftWeek(me.id)):w;
     const cm=(w&&w.steps||[]).filter(s=>s.lvl>0).map(s=>`<div class="issue"><span class="chip ${s.act==='Duyệt'?'c-ok':'c-warn'}"><span class="dot"></span>${e(s.act)} · ${e(LV[s.lvl])}</span><div>${e(nm(s.by))}${s.note?': '+e(s.note):''} <span class="xs mute">${e(new Date(s.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}</span></div></div>`).join('');
