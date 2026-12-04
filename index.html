@@ -638,6 +638,7 @@ html[data-style=lagoon] .view.on>*:nth-child(2){animation-delay:.07s}html[data-s
     <div><label class="f" for="s-role">Vai trò</label><select id="s-role"><option value="nv">Nhân viên</option><option value="ql">Quản lý</option><option value="pgd">Phó giám đốc</option><option value="gd">Giám đốc</option></select></div>
     <div><button class="pri" type="submit" id="s-btn" style="width:100%">Thêm</button></div>
   </form>
+  <div class="card" id="pq"></div>
   <div class="card" id="s-list"></div>
 </section>
 
@@ -754,7 +755,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');c
 
 /* ===== lưu trữ ===== */
 let sb=null,unRT=null;
-const COL={staff:'staff',tasks:'tasks',reports:'reports',weekly:'weekly',projects:'projects',groups:'groups'};
+const COL={staff:'staff',tasks:'tasks',reports:'reports',weekly:'weekly',projects:'projects',groups:'groups',group_members:'group_members'};
 const toRow={
   groups:(g,id)=>({k:id,n:g.n,pos:g.pos||0,active:g.active!==false}),
   projects:(p,id)=>({id,name:p.name,ptype:p.ptype||'',owner:p.owner||null,summary_url:p.summaryUrl||'',c_no:p.cNo||'',c_date:p.cDate||null,c_value:pjn(p.cValue),c_term:p.cTerm||'',c_end:p.cEnd||null,reqs:p.reqs||[],pays:p.pays||[],pay_note:p.payNote||'',step:p.step||'',pct:Math.max(0,Math.min(100,Math.round(pjn(p.pct)))),hard:p.hard||'',help:p.help||'',status:p.status||'duyet',created_by:p.createdBy||S.me||null,approved_by:p.approvedBy||null,approved_at:p.approvedAt||null,updated_at:new Date().toISOString(),updated_by:S.me||null}),
@@ -762,7 +763,7 @@ const toRow={
   tasks:(t,id)=>({id,title:t.title,grp:t.group,kind:t.kind||'chinh',pri:t.pri||'tb',scope:t.scope||'linhvuc',project:t.project||'',assignee:t.assignee||null,due:t.due||null,status:t.status||'chua',rec:!!t.rec,created:t.created||new Date().toISOString(),out:t.out||'',...(t.note?{note:t.note}:{}),cat:t.cat||'',diff:t.diff||'B',helpers:t.helpers||[],manager:t.manager||null,start:t.start||null,block:t.block||null,log:t.log||[],ret_note:t.retNote||'',done_at:t.doneAt||null}),
   weekly:(w,id)=>{const{week,staff,status,level,...rest}=w;return {id,week,staff,status:status||'cho',level:level||1,data:{...rest,id:undefined},updated_at:new Date().toISOString()}},
   reports:(r,id)=>({id,date:r.date,staff:r.staff,items:r.items||[],extra:r.extra||[],load:r.load||'vua',plan:r.plan||'',issue:r.issue||'',review:r.review||null,at:r.at||new Date().toISOString()})};
-const fromRow={groups:r=>({k:r.k,n:r.n,pos:r.pos||0,active:r.active!==false}),projects:r=>({id:r.id,name:r.name,ptype:r.ptype||'',owner:r.owner||'',summaryUrl:r.summary_url||'',cNo:r.c_no||'',cDate:r.c_date||'',cValue:Number(r.c_value)||0,cTerm:r.c_term||'',cEnd:r.c_end||'',reqs:r.reqs||[],pays:r.pays||[],payNote:r.pay_note||'',step:r.step||'',pct:r.pct||0,hard:r.hard||'',help:r.help||'',status:r.status||'duyet',createdBy:r.created_by||'',approvedBy:r.approved_by||'',approvedAt:r.approved_at||'',updated:r.updated_at||'',by:r.updated_by||''}),weekly:r=>({...(r.data||{}),id:r.id,week:r.week,staff:r.staff,status:r.status,level:r.level}),staff:r=>({...r,group:r.grp}),tasks:r=>({...r,group:r.grp,due:r.due||'',start:r.start||'',assignee:r.assignee||'',manager:r.manager||'',helpers:r.helpers||[],log:r.log||[],retNote:r.ret_note||'',doneAt:r.done_at||''}),reports:r=>({...r})};
+const fromRow={group_members:r=>({grp:r.grp,staff_id:r.staff_id,role:r.role}),groups:r=>({k:r.k,n:r.n,pos:r.pos||0,active:r.active!==false}),projects:r=>({id:r.id,name:r.name,ptype:r.ptype||'',owner:r.owner||'',summaryUrl:r.summary_url||'',cNo:r.c_no||'',cDate:r.c_date||'',cValue:Number(r.c_value)||0,cTerm:r.c_term||'',cEnd:r.c_end||'',reqs:r.reqs||[],pays:r.pays||[],payNote:r.pay_note||'',step:r.step||'',pct:r.pct||0,hard:r.hard||'',help:r.help||'',status:r.status||'duyet',createdBy:r.created_by||'',approvedBy:r.approved_by||'',approvedAt:r.approved_at||'',updated:r.updated_at||'',by:r.updated_by||''}),weekly:r=>({...(r.data||{}),id:r.id,week:r.week,staff:r.staff,status:r.status,level:r.level}),staff:r=>({...r,group:r.grp}),tasks:r=>({...r,group:r.grp,due:r.due||'',start:r.start||'',assignee:r.assignee||'',manager:r.manager||'',helpers:r.helpers||[],log:r.log||[],retNote:r.ret_note||'',doneAt:r.done_at||''}),reports:r=>({...r})};
 const partial=d=>{const o={};for(const[k,v]of Object.entries(d)){if(k==='group')o.grp=v;else if(k==='retNote')o.ret_note=v;else if(k==='doneAt')o.done_at=v||null;else if(['due','assignee','start','manager'].includes(k)&&v==='')o[k]=null;else o[k]=v}return o};
 const chk=({error})=>{if(error)throw error};
 async function put(col,id,data){if(!S.mem){chk(await sb.from(COL[col]).upsert(toRow[col](data,id)));await reload(col)}else{M[col][id]=data;memEmit(col)}}
@@ -774,11 +775,12 @@ async function registerSelf(n,g,t){
 async function reload(col){
   if(col==='reports'){subWin();subPer();return}
   const {data,error}=await sb.from(COL[col]).select('*').limit(5000);
-  if(error){if(col==='groups'){console.warn(error);return}if(col==='projects'){console.warn(error);S.pjErr=true;S.dbProjects=[];if(!S.mem)S.projects=[];renderProjects();return}onErr(error);return}
+  if(error){if(col==='groups'||col==='group_members'){console.warn(error);return}if(col==='projects'){console.warn(error);S.pjErr=true;S.dbProjects=[];if(!S.mem)S.projects=[];renderProjects();return}onErr(error);return}
   if(col==='projects'){S.pjErr=false;if(!S.mem){try{const r=await sb.rpc('ds_du_an');S.pjNames=r.error?null:(r.data||[]).map(x=>x.name)}catch(_){S.pjNames=null}
     try{const r=await sb.rpc('du_an_cua_toi');S.pjMine=r.error?[]:(r.data||[]).map(fromRow.projects)}catch(_){S.pjMine=[]}}}
   const arr=(data||[]).map(fromRow[col]);
   if(col==='groups'){applyGroups(arr);onData('groups');return}
+  if(col==='group_members'){S.gm=arr;renderPhanQuyen();return}
   if(col==='staff')S.dbStaff=arr;else if(col==='tasks')S.dbTasks=arr;else if(col==='projects')S.dbProjects=arr;else S.dbWeekly=arr;
   if(!S.mem){S[col]=arr;onData(col)}
 }
@@ -1029,6 +1031,27 @@ async function saveSelf(){
 
 
 
+
+/* ===== PHÂN QUYỀN THEO MẢNG (group_members) ===== */
+S.gm=S.gm||[];
+function renderPhanQuyen(){const box=$('#pq');if(!box)return;
+  const edit=canStaff(),nm=id=>(S.staff.find(x=>x.id===id)||{}).name;
+  const gs=(typeof G!=='undefined'?G:[]).filter(g=>g.active!==false&&(g.k!=='bgd'));
+  const chip=(g,x)=>`<span class="chip" style="margin:2px 4px 2px 0">${e(nm(x.staff_id)||'?')}${edit?` <button type="button" class="ghost" data-pqdel="${e(g.k)}|${e(x.staff_id)}" aria-label="Bỏ ${e(nm(x.staff_id)||'')} khỏi ${e(g.n)}" style="border:0;padding:0 0 0 4px;min-height:0;color:var(--warn)">✕</button>`:''}</span>`;
+  const rows=gs.map(g=>{const ql=S.gm.filter(x=>x.grp===g.k&&x.role==='ql'&&nm(x.staff_id)),nv=S.gm.filter(x=>x.grp===g.k&&x.role==='nv'&&nm(x.staff_id));
+    const free=act().filter(s=>!S.gm.some(x=>x.grp===g.k&&x.staff_id===s.id));
+    return `<tr><td style="font-weight:700;white-space:nowrap">${e(g.n)}</td><td>${ql.map(x=>chip(g,x)).join('')||'<span class="mute sm">Chưa có</span>'}</td><td>${nv.map(x=>chip(g,x)).join('')||'<span class="mute sm">Chưa có</span>'}</td>${edit?`<td><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select data-pqsel="${e(g.k)}" aria-label="Thêm người vào ${e(g.n)}" style="width:auto;min-width:130px;flex:1 1 130px"><option value="">Thêm người…</option>${free.map(s=>`<option value="${e(s.id)}">${e(s.name)}</option>`).join('')}</select><select data-pqrole="${e(g.k)}" aria-label="Vai trò" style="width:auto"><option value="nv">Nhân viên</option><option value="ql">Quản lý</option></select> <button type="button" data-pqadd="${e(g.k)}" style="width:auto">Thêm</button></div></td>`:''}</tr>`}).join('');
+  box.innerHTML=`<h2 style="margin:0 0 4px">Phân quyền theo mảng</h2><p class="note" style="margin:0 0 10px">Mỗi mảng có <b>Quản lý</b> (thấy toàn bộ việc của mảng) và <b>Nhân viên</b> (chỉ thấy việc mình làm hoặc phụ). Một người có thể ở nhiều mảng. Ban giám đốc thấy tất cả.${edit?'':' Chỉ Ban giám đốc được chỉnh.'}</p>${S.gm.length||S.mem?`<div style="overflow:auto"><table class="stack"><thead><tr><th>Mảng</th><th>Quản lý</th><th>Nhân viên</th>${edit?'<th>Thêm vào mảng</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="mute sm">Chưa có dữ liệu phân quyền. Chạy file <b>phan-quyen-mang.sql</b> trong Supabase rồi tải lại trang.</p>'}`}
+async function pqWrite(add,grp,sid,role){
+  if(!canStaff()){toast('Chỉ Ban giám đốc được chỉnh phân quyền');return}
+  try{
+    if(S.mem){S.gm=S.gm.filter(x=>!(x.grp===grp&&x.staff_id===sid));if(add)S.gm.push({grp,staff_id:sid,role});renderPhanQuyen()}
+    else{if(add){chk(await sb.from('group_members').upsert({grp,staff_id:sid,role},{onConflict:'grp,staff_id'}))}else{chk(await sb.from('group_members').delete().eq('grp',grp).eq('staff_id',sid))}await reload('group_members')}
+    if(add&&role==='ql'){const st=S.staff.find(x=>x.id===sid);if(st&&st.role==='nv'){await put('staff',sid,{...st,role:'ql',lead:true})}}
+    toast(add?'Đã thêm vào mảng':'Đã bỏ khỏi mảng')}
+  catch(err){toast('Chưa lưu được: '+((err&&err.message)||'lỗi'));renderPhanQuyen()}}
+document.addEventListener('click',ev=>{const d=ev.target.closest&&ev.target.closest('[data-pqdel]');if(d){const [g,id]=d.dataset.pqdel.split('|');pqWrite(false,g,id);return}
+  const a=ev.target.closest&&ev.target.closest('[data-pqadd]');if(a){const g=a.dataset.pqadd,box=$('#pq'),sel=box.querySelector(`[data-pqsel="${CSS.escape(g)}"]`),rl=box.querySelector(`[data-pqrole="${CSS.escape(g)}"]`);if(!sel||!sel.value){toast('Chọn người cần thêm');return}pqWrite(true,g,sel.value,rl.value)}});
 /* ===== GẮN TÀI KHOẢN ĐĂNG NHẬP VỚI NHÂN SỰ (chỉ Ban giám đốc / quản trị) ===== */
 const accOn=()=>!S.mem&&canStaff()&&Array.isArray(S.acc);
 function accCell(s){const ids=new Set(S.staff.map(x=>x.id)),mine=S.acc.find(a=>a.staff_id===s.id);
@@ -1429,7 +1452,14 @@ function renderTasks(){
     const ft=t.status==='xong'?'<span class="od ok">Đã xong · đã xác nhận</span>':t.status==='thuhoi'?'<span class="od at">Đã thu hồi</span>':t.status==='cho'?'<span class="od" style="background:#e3f0fb;color:#2f86c9">Chờ xác nhận</span>':t.status==='vuong'?'<span class="od">Đang vướng</span>':d==null?'<span class="od at">Chưa có hạn</span>':d<0?`<span class="od">Quá hạn ${-d} ngày</span>`:d<=2?`<span class="od at">${d?'Sắp tới hạn · còn '+d+' ngày':'Hạn hôm nay'}</span>`:`<span class="od ok">Còn ${d} ngày</span>`;
     const last=(t.log||[]).slice(-1)[0];
     const open=t.status!=='xong'&&t.status!=='thuhoi';
-    const acts=CC&&open?`<div class="ft" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">${t.status==='cho'?`<button class="pri" data-act="xn" data-id="${e(t.id)}">Xác nhận xong</button><button data-act="tl" data-id="${e(t.id)}">Trả lại</button>`:''}<input class="actnote" data-for="${e(t.id)}" placeholder="Ghi chú / cần bổ sung gì" style="flex:1;min-width:160px"><select class="mvto" data-for="${e(t.id)}" aria-label="Chuyển cho" style="width:auto"><option value="">Chuyển cho…</option>${act().filter(s=>s.id!==t.assignee).map(s=>`<option value="${e(s.id)}">${e(s.name)}</option>`).join('')}</select><button data-act="cv" data-id="${e(t.id)}">Chuyển việc</button><button class="ghost" data-act="th" data-id="${e(t.id)}" style="color:var(--warn)">Thu hồi</button></div>`:'';
+    const acts=CC&&open?`<div class="mg" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">${t.status==='cho'?`<div class="ft" style="margin-bottom:8px"><button class="pri" data-act="xn" data-id="${e(t.id)}">Xác nhận xong</button><button data-act="tl" data-id="${e(t.id)}">Trả lại để làm tiếp</button></div>`:''}
+<div class="sm" style="font-weight:700;margin-bottom:4px">Thao tác của lãnh đạo</div>
+<label class="f" style="margin:0 0 4px">1. Ghi chú <span class="mute" style="font-weight:400">(bắt buộc khi bấm “Trả lại” hoặc “Thu hồi việc”)</span></label>
+<input class="actnote" data-for="${e(t.id)}" placeholder="VD: Cần bổ sung biên bản nghiệm thu có chữ ký" style="width:100%;margin-bottom:8px">
+<label class="f" style="margin:0 0 4px">2. Đổi người làm chính <span class="mute" style="font-weight:400">(giao việc này cho người khác làm)</span></label>
+<div class="ft" style="margin-bottom:8px"><select class="mvto" data-for="${e(t.id)}" aria-label="Đổi người làm chính" style="flex:1;min-width:180px"><option value="">Chọn người sẽ làm chính…</option>${act().filter(s=>s.id!==t.assignee).map(s=>`<option value="${e(s.id)}">${e(s.name)}</option>`).join('')}</select><button data-act="cv" data-id="${e(t.id)}">Đổi người làm</button></div>
+<label class="f" style="margin:0 0 4px">3. Thu hồi việc <span class="mute" style="font-weight:400">(hủy việc này, không cần làm nữa)</span></label>
+<div class="ft"><button class="ghost" data-act="th" data-id="${e(t.id)}" style="color:var(--warn);border:1px solid var(--warn)">Thu hồi việc</button></div></div>`:'';
     return `<div class="pc" style="--pcol:${COL[k]}"><div class="t"><h3><span class="dot"></span><span>${e(t.title)}</span></h3><span style="display:flex;gap:6px">${t.diff?`<span class="tag">${e(t.diff)}</span>`:''}<span class="tag ${t.kind==='phatsinh'?'ps':t.kind==='bosung'?'bs':''}">${e(KIND[t.kind]||'')}</span></span></div>
       <div class="ln">${e(code[t.id])}${t.cat?' · '+e(t.cat):''} · Chính: <b>${e(nm(t.assignee))}</b>${(t.helpers||[]).length?' · Phụ: '+e(t.helpers.map(nm).join(', ')):''} · Quản lý: ${e(t.manager?nm(t.manager):leadOf(t.group))}</div>
       ${t.out?`<div class="ln">Đầu ra: <b>${e(t.out)}</b></div>`:''}
@@ -1444,6 +1474,7 @@ function renderTasks(){
 /* ===== NHÂN SỰ ===== */
 function renderStaff(){
   $('#s-add').style.display=canStaff()?'':'none';
+  renderPhanQuyen();
   if(!S.mem&&canStaff()&&(S.acc===undefined||S.acc===null)&&!S.accBusy)loadAcc();
   const sg=$('#s-grp');if(!sg.options.length)sg.innerHTML=G.map(g=>`<option value="${g.k}">${e(g.n)}</option>`).join('');
   const pg=$('#p-grp');if(!pg.options.length){pg.innerHTML='<option value="">Tất cả các nhóm</option>'+G.map(g=>`<option value="${g.k}">${e(g.n)}</option>`).join('');pg.value=S.pg}
@@ -1557,7 +1588,7 @@ $('#t-list').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
   if(b.dataset.act==='xn')d={status:'xong',doneAt:new Date().toISOString(),retNote:'',log:lg('Xác nhận xong')};
   if(b.dataset.act==='tl'){if(!note){toast('Ghi rõ cần bổ sung gì trước khi trả lại');return}d={status:'dang',retNote:note,log:lg('Trả lại')}}
   if(b.dataset.act==='th'){if(!note){toast('Ghi lý do thu hồi');return}d={status:'thuhoi',log:lg('Thu hồi')}}
-  if(b.dataset.act==='cv'){const to=(document.querySelector(`.mvto[data-for="${CSS.escape(id)}"]`)||{}).value;if(!to){toast('Chọn người nhận việc');return}d={assignee:to,log:lg('Chuyển việc cho '+((S.staff.find(s=>s.id===to)||{}).name||''))}}
+  if(b.dataset.act==='cv'){const to=(document.querySelector(`.mvto[data-for="${CSS.escape(id)}"]`)||{}).value;if(!to){toast('Chọn người sẽ làm chính ở ô “Đổi người làm chính sang…”');return}d={assignee:to,log:lg('Chuyển việc cho '+((S.staff.find(s=>s.id===to)||{}).name||''))}}
   if(!d)return;b.disabled=true;try{await patch('tasks',id,d);toast(b.textContent+' — đã lưu')}catch(_){b.disabled=false;toast('Chưa lưu được')}});
 function confirmBtn(b){if(b.dataset.sure==='1')return true;b.dataset.sure='1';b.textContent='Xoá?';b.style.color='var(--warn)';setTimeout(()=>{b.dataset.sure='';b.textContent='✕';b.style.color=''},3000);return false}
 $('#t-list').addEventListener('click',async ev=>{const id=ev.target.dataset.td;if(!id||!confirmBtn(ev.target))return;try{await del('tasks',id);toast('Đã xoá nhiệm vụ')}catch(_){toast('Chưa xoá được')}});
@@ -1728,7 +1759,7 @@ async function start(session){
   $('#kn-status').textContent='Đang kết nối Supabase · '+CFG.url.replace(/^https:\/\//,'');S.admin=mem.role==='lanhdao';$('#kn-user').textContent=email+' · '+(mem.role||'nhân viên');
   timer=setTimeout(()=>{$('#sync').textContent='Chưa kết nối được dữ liệu — kiểm tra mạng'},10000);
   S.myStaff=mem.staff_id||'';if(mem.staff_id){S.me=mem.staff_id;lsSet('bs_me',S.me)}else if(!S.admin){S.me='';lsSet('bs_me','')}
-  await Promise.all([reload('staff'),reload('tasks'),reload('weekly'),reload('projects'),reload('groups')]);subWin();subPer();
+  await Promise.all([reload('staff'),reload('tasks'),reload('weekly'),reload('projects'),reload('groups'),reload('group_members')]);subWin();subPer();
   if(!mem.staff_id){location.hash='nop-bao-cao';S.me='';toast('Chào bạn! Hãy nhập họ tên đầy đủ để bắt đầu.')}
   let t=null;const pend=new Set();
   sb.channel('buildscape').on('postgres_changes',{event:'*',schema:'public'},p=>{pend.add(p.table);clearTimeout(t);t=setTimeout(()=>{pend.forEach(c=>{if(COL[c])reload(c)});pend.clear()},400)}).subscribe();
