@@ -1482,7 +1482,7 @@ function renderTasks(){
   const tsp=ts.filter(byP);
   $('#t-filter').innerHTML=F.map(([k,l,c])=>`<button type="button" data-tf="${k}" class="${(S.tf||'')===k?'on':''}">${c?`<i style="background:${c}"></i>`:''}${l} <em style="font-style:normal;opacity:.65">${k?tsp.filter(t=>cls(t)===k).length:tsp.length}</em></button>`).join('');
   const shown=tsp.filter(t=>!S.tf||cls(t)===S.tf);
-  const CC=canClose();
+  const CC=canClose()||S.admin||S.mem;   // xác nhận / trả lại / thu hồi / chuyển việc: quản trị, Giám đốc, Phó giám đốc
   clearTimeout(selfTimer);{const ls=shown.map(selfLeft).filter(Boolean);if(ls.length)selfTimer=setTimeout(()=>renderTasks(),Math.min(...ls)+500)}
   $('#t-list').innerHTML=shown.length?'<div class="pcards">'+shown.map(t=>{const d=dd(t),k=cls(t);
     const ft=t.status==='xong'?'<span class="od ok">Đã xong · đã xác nhận</span>':t.status==='thuhoi'?'<span class="od at">Đã thu hồi</span>':t.status==='cho'?'<span class="od" style="background:#e3f0fb;color:#2f86c9">Chờ xác nhận</span>':t.status==='vuong'?'<span class="od">Đang vướng</span>':d==null?'<span class="od at">Chưa có hạn</span>':d<0?`<span class="od">Quá hạn ${-d} ngày</span>`:d<=2?`<span class="od at">${d?'Sắp tới hạn · còn '+d+' ngày':'Hạn hôm nay'}</span>`:`<span class="od ok">Còn ${d} ngày</span>`;
@@ -1620,7 +1620,7 @@ $('#t-add').addEventListener('submit',async ev=>{ev.preventDefault();const title
 function helpSum(){const n=$$('#t-help input:checked').length;$('#t-help summary').textContent=n?n+' người phụ':'Không có'}
 $('#t-help').addEventListener('change',helpSum);
 $('#t-person').addEventListener('change',ev=>{S.tp=ev.target.value;renderTasks()});
-$('#t-list').addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b)return;if(!canClose()){toast('Chỉ Giám đốc và Phó giám đốc được xác nhận, trả lại, thu hồi, chuyển việc');return}
+$('#t-list').addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b)return;if(!(canClose()||S.admin||S.mem)){toast('Chỉ quản trị, Giám đốc và Phó giám đốc được xác nhận, trả lại, thu hồi, chuyển việc');return}
   const id=b.dataset.id,t=S.tasks.find(x=>x.id===id);if(!t)return;
   const note=(document.querySelector(`.actnote[data-for="${CSS.escape(id)}"]`)||{}).value?.trim()||'';
   const lg=a=>[...(t.log||[]),{at:new Date().toISOString(),by:S.me,act:a,note}];
