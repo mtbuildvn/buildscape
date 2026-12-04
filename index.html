@@ -1141,6 +1141,7 @@ function calcTotal(){const el=$('#f-total');if(!el)return;let h=0,c=0,x=0,n=0;
   el.innerHTML=`<div><span class="sm mute">Đầu việc</span><b>${n}</b></div><div><span class="sm mute">Báo xong</span><b class="c-ok">${x}</b></div><div><span class="sm mute">Tổng giờ</span><b>${h}</b></div><div><span class="sm mute">Chi phí phát sinh</span><b>${e(vnd(c))}</b></div>`}
 const BU_MAX=0;  // số ngày được nộp bù tối đa; 0 = chưa giới hạn (muốn siết thì đổi thành 2)
 const isBu=r=>!!(r&&r.at&&r.date&&ds(new Date(r.at))>r.date);
+function formAlert(html){let b=document.getElementById('f-alert');if(!b){b=document.createElement('div');b.id='f-alert';b.setAttribute('role','alert');b.style.cssText='margin:10px 0;padding:12px 14px;border:2px solid #c0392b;border-radius:12px;background:#fdeceb;color:#7b241c;font-size:15px;line-height:1.45';const st=document.getElementById('f-state');st.parentNode.insertBefore(b,st.nextSibling)}b.innerHTML=html}
 async function saveReport(){
   const me=S.staff.find(s=>s.id===S.me);if(!me)return;
   if(BU_MAX>0&&!S.mem&&S.date<add(today(),-BU_MAX)){toast('Chỉ được nộp bù tối đa '+BU_MAX+' ngày. Ngày này đã quá hạn, hãy ghi vào báo cáo tuần và nhờ quản lý xác nhận');return}
@@ -1161,9 +1162,14 @@ async function saveReport(){
     if(old&&old.review&&old.review.ok===false)doc.review=null;else if(old&&old.review)doc.review=old.review;
     await put('reports',S.date+'_'+me.id,doc);
     const fail=[];
-    for(const i of items){const t=S.tasks.find(x=>x.id===i.task);if(!t||t.status==='xong')continue;if(t.rec&&i.status==='cho')continue;if(t.status!==i.status||i.status==='vuong'){const lg=[...(t.log||[]),{at:new Date().toISOString(),by:me.id,act:i.status==='cho'?'Báo xong':i.status==='vuong'?'Báo vướng':TST[i.status],note:i.status==='vuong'?i.block.why:i.note}];const n=await patchN('tasks',t.id,{status:i.status,block:i.status==='vuong'?i.block:null,retNote:i.status==='cho'?'':(t.retNote||''),log:lg});if(!n)fail.push(t.title)}}
-    S.dirty=false;toast(fail.length?'Đã lưu báo cáo nhưng CHƯA đổi được trạng thái việc: '+fail.join('; ')+'. Báo quản trị (thiếu quyền sửa việc).':(old?'Đã cập nhật báo cáo ngày '+fmt(S.date):'Đã nộp báo cáo ngày '+fmt(S.date)+' — cảm ơn bạn!'));if(!old&&!fail.length)celebrate();renderForm();
-  }catch(err){btn.disabled=false;btn.textContent='Thử lưu lại';toast(err&&(err.code==='42501'||/row-level security|chỉ giám đốc/i.test(err.message||''))?'Bạn chưa có quyền ghi — nhờ quản trị chia sẻ quyền Contributor':'Chưa lưu được, vui lòng thử lại')}
+    for(const i of items){const t=S.tasks.find(x=>x.id===i.task);if(!t||t.status==='xong')continue;if(t.rec&&i.status==='cho')continue;if(t.status!==i.status||i.status==='vuong'){const lg=[...(t.log||[]),{at:new Date().toISOString(),by:me.id,act:i.status==='cho'?'Báo xong':i.status==='vuong'?'Báo vướng':TST[i.status],note:i.status==='vuong'?i.block.why:i.note}];const pd={status:i.status,block:i.status==='vuong'?i.block:null,retNote:i.status==='cho'?'':(t.retNote||''),log:lg};let n;
+      if(S.mem)n=await patchN('tasks',t.id,pd);
+      else{const rr=await sb.rpc('cap_nhat_viec',{p_id:t.id,p_status:i.status,p_block:pd.block,p_ret:pd.retNote,p_log:lg});
+        if(rr.error&&(rr.error.code==='PGRST202'||/could not find the function|schema cache/i.test(rr.error.message||''))){n=await patchN('tasks',t.id,pd)}
+        else{if(rr.error)throw rr.error;n=rr.data?1:0;await reload('tasks')}}
+      if(!n)fail.push(t.title)}}
+    S.dirty=false;toast(fail.length?'Đã lưu báo cáo nhưng CHƯA đổi được trạng thái việc: '+fail.join('; ')+'. Báo quản trị (thiếu quyền sửa việc).':(old?'Đã cập nhật báo cáo ngày '+fmt(S.date):'Đã nộp báo cáo ngày '+fmt(S.date)+' — cảm ơn bạn!'));if(!old&&!fail.length)celebrate();renderForm();if(fail.length)formAlert('<b>Báo cáo đã lưu nhưng CHƯA đổi được trạng thái các việc sau</b> (hệ thống từ chối, thường do thiếu quyền sửa việc):<br>• '+fail.map(e).join('<br>• ')+'<br><span style="font-size:13px">Chụp màn hình khung này gửi người cài đặt.</span>');else{const x=document.getElementById('f-alert');if(x)x.remove()}
+  }catch(err){btn.disabled=false;btn.textContent='Thử lưu lại';formAlert('<b>Chưa lưu được báo cáo.</b><br>Mã lỗi: '+e((err&&(err.code||err.status))||'—')+'<br>Chi tiết: '+e((err&&(err.message||err.details||err.hint))||String(err))+'<br><span style="font-size:13px">Chụp màn hình khung này gửi người cài đặt.</span>');toast(err&&(err.code==='42501'||/row-level security|chỉ giám đốc/i.test(err.message||''))?'Bạn chưa có quyền ghi — nhờ quản trị chia sẻ quyền Contributor':'Chưa lưu được, vui lòng thử lại')}
 }
 
 /* ===== DUYỆT BÁO CÁO TUẦN ===== */
