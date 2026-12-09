@@ -726,6 +726,25 @@ button,.btn{min-height:38px}
 #p-kpis>*>span,#p-kpis span{font-size:10.5px!important;line-height:1.25!important}
 #p-kpis>*::before{display:none!important}
 }
+/* ===== v-mobile 4: thanh dưới đáy ===== */
+#bnav,#bmore,#bmore-bg{display:none}
+@media(max-width:700px){
+.side #nav{display:none!important}
+.side{padding:6px 12px!important;overflow:visible!important}
+body{padding-bottom:78px!important}
+#bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:33;height:66px;padding-bottom:env(safe-area-inset-bottom);background:rgba(255,255,255,.96);border-top:1px solid #cfe5df;box-shadow:0 -6px 20px -12px rgba(0,60,50,.35);backdrop-filter:blur(12px)}
+#bnav a,#bnav button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#5f7d75;cursor:pointer;text-align:center}
+#bnav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bnav .on{color:#0f7f6d}
+#bnav .on svg{stroke-width:2.4}
+#bmore-bg.on{display:block;position:fixed;inset:0;z-index:31;background:rgba(10,40,35,.35)}
+#bmore.on{display:block;position:fixed;left:0;right:0;bottom:0;z-index:32;background:#fff;border-radius:22px 22px 0 0;padding:14px 16px calc(78px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -10px rgba(0,40,35,.4)}
+#bmore h5{font-size:13px;color:#5b7a72;text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+#bmore a{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid #e1eeea;color:#12332c;text-decoration:none;font-size:16px;font-weight:600}
+#bmore a.on{color:#0f7f6d}
+#bmore a::after{content:"›";color:#8aa59d;font-size:20px}
+.toast{bottom:84px!important}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -987,6 +1006,15 @@ button,.btn{min-height:38px}
     </form>
   </div>
 </div>
+<div id="bmore-bg"></div>
+<div id="bmore" role="dialog" aria-label="Thêm"><h5>Thêm</h5><a href="#lich">Lịch công việc</a><a href="#phan-tich">Phân tích</a><a href="#tong-hop">Báo cáo tuần / tháng (tổng hợp)</a><a href="#duyet">Duyệt báo cáo tuần</a><a href="#nhan-su">Nhân sự</a><a href="#ket-noi">Kết nối dữ liệu</a></div>
+<nav id="bnav" aria-label="Điều hướng chính">
+<a href="#hom-nay" data-g="hom-nay"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Hôm nay</a>
+<a href="#phan-ra" data-g="phan-ra"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>Việc</a>
+<a href="#du-an" data-g="du-an"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Dự án</a>
+<a href="#nop-bao-cao" data-g="nop-bao-cao"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Báo cáo</a>
+<button type="button" id="bmore-btn" data-g="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Thêm</button>
+</nav>
 <script>{const m=document.querySelector('.brand .lg-mt'),n=document.querySelector('.brand .lg-ma');if(m)document.getElementById('lk-a').src=m.src;if(n)document.getElementById('lk-b').src=n.src}</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -2057,9 +2085,14 @@ function exitDemo(){if(!sb)return;S.mem=false;S.staff=S.dbStaff;S.tasks=S.dbTask
 
 /* ===== ĐIỀU HƯỚNG & SỰ KIỆN ===== */
 const VIEWS=['hom-nay','phan-tich','nop-bao-cao','tong-hop','duyet','phan-ra','lich','du-an','nhan-su','ket-noi'];
+function bnavSync(v){const g=['hom-nay','phan-ra','du-an'].includes(v)?v:(v==='nop-bao-cao'?'nop-bao-cao':'more');document.querySelectorAll('#bnav [data-g]').forEach(a=>a.classList.toggle('on',a.dataset.g===g));document.querySelectorAll('#bmore a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));bmoreClose()}
+function bmoreClose(){document.getElementById('bmore').classList.remove('on');document.getElementById('bmore-bg').classList.remove('on')}
+document.getElementById('bmore-btn').addEventListener('click',()=>{const o=document.getElementById('bmore').classList.toggle('on');document.getElementById('bmore-bg').classList.toggle('on',o)});
+document.getElementById('bmore-bg').addEventListener('click',bmoreClose);
+document.getElementById('bmore').addEventListener('click',ev=>{if(ev.target.closest('a'))bmoreClose()});
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'hom-nay';
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-  if(v==='nop-bao-cao'&&!S.dirty)renderForm();charts.forEach(f=>f())}
+  bnavSync(v);if(v==='nop-bao-cao'&&!S.dirty)renderForm();charts.forEach(f=>f())}
 addEventListener('hashchange',route);
 const lichShift=n=>{const m=S.lichMode||'ds',b=S.lichBase||S.date;if(m!=='thang')S.lichBase=isoAdd(b,7*n);else{const d=pd(b);d.setDate(1);d.setMonth(d.getMonth()+n);S.lichBase=ds(d)}S.lichSel=null;renderLich()};
 $('#lich-prev').addEventListener('click',()=>lichShift(-1));$('#lich-next').addEventListener('click',()=>lichShift(1));$('#lich-now').addEventListener('click',()=>{S.lichBase='';S.lichSel=null;renderLich()});
